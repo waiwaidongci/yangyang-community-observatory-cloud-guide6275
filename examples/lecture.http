@@ -1,0 +1,157 @@
+@base = http://127.0.0.1:20019
+
+# 东台讲解课讲义批次：四场甲乙丙丁 / 东西南北算例。
+# 先 `docker compose up -d --build --wait` 或 `python3 -m service serve`。
+
+GET {{base}}/health
+
+###
+
+# 1. 预览：4 种排法、4 场均分（不落库）
+POST {{base}}/v1/actions/preview-lecture-batch
+Content-Type: application/json
+
+{
+  "batch": "dongtai-example",
+  "sessions": [1, 2, 3, 4],
+  "people": ["甲", "乙", "丙", "丁"],
+  "points": ["东", "西", "南", "北"],
+  "capabilities": {
+    "甲": ["东", "西", "北"],
+    "乙": ["东", "南"],
+    "丙": ["东", "西"],
+    "丁": ["东", "南", "北"]
+  },
+  "quotes": {
+    "东": "东点位观测原话",
+    "西": "西点位观测原话",
+    "南": "南点位观测原话",
+    "北": "北点位观测原话"
+  }
+}
+
+###
+
+# 2. 建批并签发第一版
+POST {{base}}/v1/actions/create-lecture-batch
+Content-Type: application/json
+
+{
+  "batch": "dongtai-example",
+  "sessions": [1, 2, 3, 4],
+  "people": ["甲", "乙", "丙", "丁"],
+  "points": ["东", "西", "南", "北"],
+  "capabilities": {
+    "甲": ["东", "西", "北"],
+    "乙": ["东", "南"],
+    "丙": ["东", "西"],
+    "丁": ["东", "南", "北"]
+  },
+  "quotes": {
+    "东": "东点位观测原话",
+    "西": "西点位观测原话",
+    "南": "南点位观测原话",
+    "北": "北点位观测原话"
+  }
+}
+
+###
+
+# 3. 按场号读当前稿（场 1）
+POST {{base}}/v1/actions/read-lecture-session
+Content-Type: application/json
+
+{ "batch": "dongtai-example", "session": 1 }
+
+###
+
+# 4. 彩排后提交新能力，切到 v2（仍须每种排法均分）
+POST {{base}}/v1/actions/revise-lecture-version
+Content-Type: application/json
+
+{
+  "batch": "dongtai-example",
+  "version": "v2",
+  "capabilities": {
+    "甲": ["东", "西", "南"],
+    "乙": ["南", "北"],
+    "丙": ["东", "西", "北"],
+    "丁": ["南", "北"]
+  }
+}
+
+###
+
+# 5. 逐档换稿分析：k=0/1 不可行；k=2 最少 4 场；k=3 最少 2 场（3、4 场）
+POST {{base}}/v1/actions/analyze-lecture-replan
+Content-Type: application/json
+
+{ "batch": "dongtai-example" }
+
+###
+
+# 5b. 只问“每场至多 3 人改词”这一档
+POST {{base}}/v1/actions/analyze-lecture-replan
+Content-Type: application/json
+
+{ "batch": "dongtai-example", "max_changes": 3 }
+
+###
+
+# 6. 双上限决策：剧务至多换 3 场、老师要求单场至多 2 人改词 -> 两全不了，
+#    priority=crew 保换稿场数（C=2,D=3）；priority=teachers 则保 (C=4,D=2)
+POST {{base}}/v1/actions/optimize-lecture-replan
+Content-Type: application/json
+
+{
+  "batch": "dongtai-example",
+  "max_changed_sessions": 3,
+  "max_changes_per_session": 2,
+  "priority": "crew"
+}
+
+###
+
+# 7. 采纳方案为当前稿（把上一步返回的 plan_id 填入）
+POST {{base}}/v1/actions/apply-lecture-replan
+Content-Type: application/json
+
+{ "batch": "dongtai-example", "plan": "RP-REPLACE-WITH-returned-plan_id" }
+
+###
+
+# 8. 老师领稿：原单重试不重复签发；响应含 issue_no（签发号）
+POST {{base}}/v1/actions/issue-lecture-script
+Content-Type: application/json
+Idempotency-Key: pickup-session-3
+
+{ "batch": "dongtai-example", "session": 3, "order": "teacher-order-3" }
+
+###
+
+# 9. 凭签发号回读领走的那份（场号、版本、每人点位、观测原话、档号）
+POST {{base}}/v1/actions/read-lecture-issue
+Content-Type: application/json
+
+{ "issue": "LQ-REPLACE-WITH-issue_no" }
+
+###
+
+# 10. 24 场 / 两位讲解员（各会两个点位）的批量场景
+POST {{base}}/v1/actions/create-lecture-batch
+Content-Type: application/json
+
+{
+  "batch": "dongtai-24",
+  "sessions": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24],
+  "people": ["讲解员甲", "讲解员乙"],
+  "points": ["公园边", "山脊"],
+  "capabilities": {
+    "讲解员甲": ["公园边", "山脊"],
+    "讲解员乙": ["公园边", "山脊"]
+  },
+  "quotes": {
+    "公园边": "公园边云量 42%，能见度 4.6 公里。",
+    "山脊": "山脊云量 48%，能见度 4.2 公里。"
+  }
+}

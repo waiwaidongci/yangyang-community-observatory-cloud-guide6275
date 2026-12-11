@@ -59,8 +59,20 @@ pyproject.toml       Python 版本及项目元数据
 Makefile             test、demo 和 run 快捷命令
 ```
 
+## 东台讲解课讲义批次
+
+引文服务同时承载东台学校讲解课的讲义编排：教务在可签发的开放答复上建批，按讲解员能力枚举
+排法（每人一个点位、每点位恰好一次），每种排法在同批场次中均分；按场号读取当前稿，凭
+签发号回读领走的版本快照与观测原话；彩排换能力后给出逐档换稿曲线、双上限 Pareto 决策
+和逐场新稿。动作以 `lecture-` 为前缀（`create-lecture-batch`、`preview-lecture-batch`、
+`read-lecture-session`、`issue-lecture-script`、`read-lecture-issue`、
+`revise-lecture-version`、`analyze-lecture-replan`、`optimize-lecture-replan`、
+`apply-lecture-replan` 及别名），契约与四场甲乙丙丁算例见
+[docs/LECTURE.md](docs/LECTURE.md)，回归测试见 `tests/test_lecture.py`。
+
 ## 操作资料
 
 - [HTTP 接口](docs/API.md)与[HTTP 示例请求](examples/actions.http)
 - [端到端演示](docs/SCENARIO.md)
+- [东台讲解课讲义批次](docs/LECTURE.md)
 - [备份与恢复](docs/OPERATIONS.md)
